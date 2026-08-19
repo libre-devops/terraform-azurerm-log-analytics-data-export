@@ -10,9 +10,12 @@ locals {
 
   # Thirty-one days of analytics retention are included in the ingestion price, so anything shorter
   # costs the same and only loses data.
+  # The nested conditional is load bearing: Terraform does not short-circuit &&, so a null guard
+  # written as `x != null && x < 31` still evaluates the comparison and fails with "argument must
+  # not be null" on the tables that have no retention set.
   tables_under_the_free_retention = {
     for name, table in var.table_plans : name => table.retention_in_days
-    if table.retention_in_days != null && table.retention_in_days < 31
+    if table.retention_in_days == null ? false : table.retention_in_days < 31
   }
 
   basic_plan_tables = sort([for name, table in var.table_plans : name if table.plan == "Basic"])
