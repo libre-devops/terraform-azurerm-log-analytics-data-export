@@ -78,7 +78,7 @@ analyst can query).
 ```hcl
 module "data_export" {
   source  = "libre-devops/log-analytics-data-export/azurerm"
-  version = "~> 1.0"
+  version = "~> 5.0"
 
   workspace_id = module.law.workspace_ids["log-ldo-uks-prd-001"]
 
@@ -150,15 +150,15 @@ The Requirements, Providers, Inputs, Outputs, and Resources below are generated 
 ## Requirements
 
 | Name | Version |
-|------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0, < 2.0.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.17.0, < 2.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Providers
 
 | Name | Version |
-|------|---------|
-| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 4.0.0, < 5.0.0 |
+| ---- | ------- |
+| <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) | >= 5.0.0, < 6.0.0 |
 
 ## Modules
 
@@ -167,14 +167,14 @@ No modules.
 ## Resources
 
 | Name | Type |
-|------|------|
+| ---- | ---- |
 | [azurerm_log_analytics_data_export_rule.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/log_analytics_data_export_rule) | resource |
 | [azurerm_log_analytics_workspace_table.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/log_analytics_workspace_table) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
-|------|-------------|------|---------|:--------:|
+| ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_basic_plan_acknowledged"></a> [basic\_plan\_acknowledged](#input\_basic\_plan\_acknowledged) | Tables you have confirmed no scheduled alert rule reads, and which may therefore sit on the Basic<br/>plan without warning.<br/><br/>A Basic table cannot be queried by a scheduled alert rule, so moving a table onto Basic stops any<br/>Sentinel analytics rule that reads it from ever matching again, with no error and nothing in the<br/>rule's own run history explaining why. The module warns about every Basic table for that reason.<br/><br/>Naming a table here silences the warning for it. That is deliberate: the acknowledgement lives in<br/>code, gets reviewed in the pull request that introduces it, and turns a warning that would<br/>otherwise fire on every plan forever into a decision somebody made once and signed. | `set(string)` | `[]` | no |
 | <a name="input_data_export_rules"></a> [data\_export\_rules](#input\_data\_export\_rules) | Continuous data export rules, keyed by rule name. Each streams the named tables out of the<br/>workspace as the data arrives, to a storage account or Event Hubs. This is the supported path<br/>into an external SIEM (Splunk through the Add-on for Microsoft Cloud Services reads the Event<br/>Hub), into a tamper-protected archive (a storage account with an immutability policy), or into a<br/>cheap long-term store.<br/><br/>enabled defaults to TRUE here, which differs from the AzureRM provider's own default of false. A<br/>rule you took the trouble to declare is a rule you want running, and a silently disabled export<br/>that reports success is a bad default for something whose whole job is to move data.<br/><br/>The platform limits are enforced at plan time where they can be:<br/><br/>  - Ten active rules per workspace, each covering as many tables as you like.<br/>  - A storage account may back only one rule in the workspace.<br/>  - Destinations must be in the same region as the workspace, which no id reveals, so it is on<br/>    you. A cross-region destination fails at apply.<br/>  - Premium storage accounts are not supported.<br/><br/>Exporting to an Event Hubs NAMESPACE creates one event hub per table, named am-<TableName>.<br/>Basic and Standard namespaces cap at ten event hubs, so more than ten tables to a namespace<br/>needs either several namespaces or a single named event hub as the destination instead. A check<br/>block reports this. | <pre>map(object({<br/>    destination_resource_id = string<br/>    table_names             = set(string)<br/><br/>    enabled = optional(bool, true)<br/>  }))</pre> | `{}` | no |
 | <a name="input_table_plans"></a> [table\_plans](#input\_table\_plans) | Per table plan and retention, keyed by table name. This is the largest cost lever a workspace<br/>has, and it is the one nothing else in the library reaches: the workspace module sets plan and<br/>retention on CUSTOM tables only, so the high volume built-in tables sit on defaults forever.<br/><br/>This resource does NOT create or delete tables. It changes settings on tables that already<br/>exist, and removing an entry reverts that table to the workspace default retention rather than<br/>leaving it as you last set it.<br/><br/>plan is Analytics or Basic. The AzureRM provider does not yet expose the Auxiliary plan, so a<br/>table destined for Auxiliary has to be set outside this module for now.<br/><br/>  - Analytics: queryable normally, retention 4 to 730 days.<br/>  - Basic: cheaper ingestion, retention fixed at 30 days and not settable, and the query surface<br/>    is restricted. Critically, a Basic table cannot be used by a scheduled alert rule, so moving<br/>    a table a Sentinel analytics rule reads onto Basic breaks that detection silently. A check<br/>    block reports every table this call puts on Basic for exactly that reason.<br/><br/>retention\_in\_days is analytics retention. Below 31 days it saves nothing, because 31 days are<br/>included in the ingestion price; a check block reports that too.<br/><br/>total\_retention\_in\_days adds cheap long-term retention on top, reachable only by search job. It<br/>accepts 4 to 730, or one of the yearly steps up to 4383 (12 years). | <pre>map(object({<br/>    plan                    = optional(string, "Analytics")<br/>    retention_in_days       = optional(number)<br/>    total_retention_in_days = optional(number)<br/>  }))</pre> | `{}` | no |
@@ -183,7 +183,7 @@ No modules.
 ## Outputs
 
 | Name | Description |
-|------|-------------|
+| ---- | ----------- |
 | <a name="output_basic_plan_tables"></a> [basic\_plan\_tables](#output\_basic\_plan\_tables) | Tables this module puts on the Basic plan, sorted. Worth asserting against in a downstream check, because a Basic table cannot be read by a scheduled alert rule. |
 | <a name="output_data_export_rule_export_ids"></a> [data\_export\_rule\_export\_ids](#output\_data\_export\_rule\_export\_ids) | Map of rule name to the export\_rule\_id Azure allocates, which is the identifier that appears in the destination's own diagnostics rather than the ARM id. |
 | <a name="output_data_export_rule_ids"></a> [data\_export\_rule\_ids](#output\_data\_export\_rule\_ids) | Map of rule name to its resource id. |

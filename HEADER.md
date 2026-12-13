@@ -78,7 +78,7 @@ analyst can query).
 ```hcl
 module "data_export" {
   source  = "libre-devops/log-analytics-data-export/azurerm"
-  version = "~> 1.0"
+  version = "~> 5.0"
 
   workspace_id = module.law.workspace_ids["log-ldo-uks-prd-001"]
 
